@@ -23,7 +23,7 @@ macro_rules! sip_agents {
         pub enum Kind { $($kind),+ }
 
         impl Kind {
-            pub const ALL: [Self; 23] = [$(Self::$kind),+];
+            pub const ALL: [Self; 24] = [$(Self::$kind),+];
         }
 
         impl From<Kind> for Agent {
@@ -37,7 +37,7 @@ macro_rules! sip_agents {
 sip_agents! {
     Claude, Codex, Antigravity, Gemini, Qwen, Kimi, Opencode, Copilot, Cursor,
     Grok, Dsh, Codebuddy, Kilo, Mimo, Goose, Kiro, Auggie, Droid, Cline, Hermes,
-    Devin, Omp, QoderCn,
+    Devin, Omp, QoderCn, Doubao,
 }
 
 impl Kind {
@@ -108,6 +108,7 @@ pub fn catalog_meta(kind: Kind) -> AgentCatalogItem {
         Kind::Devin => "Devin CLI（进程内 ACP 模式）",
         Kind::Omp => "Oh My Pi（OMP）编码代理 CLI",
         Kind::QoderCn => "Qoder CLI（含中国版 qoderclicn）",
+        Kind::Doubao => "豆包 CLI（doubao-cli，headless 模式，复用豆包登录）",
     };
     AgentCatalogItem {
         id: format!("cli-{}", kind.id()),
@@ -581,7 +582,7 @@ fn friendly(kind: Kind, e: anyhow::Error) -> anyhow::Error {
     {
         e.context(format!(
             "{name} 需要登录：在终端运行 {} 完成登录后，回到 SubCast 点「重新检测」",
-            kind.exe()
+            Agent::from(kind).setup().login
         ))
     } else if l.contains("rate limit")
         || l.contains("usage limit")
@@ -658,6 +659,23 @@ mod live {
     use std::time::Instant;
     /// AGENTS=claude,codex,gemini… : asks each a tiny question twice (cold, then warm) and prints the times.
     /// MODEL=… asks on that model; ASK=… asks that instead.
+    /// 豆包 CLI：先 create 拿会话 ID，再在同一会话里 send，验证上下文连续。
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore]
+    async fn doubao_keeps_one_session() {
+        let found = detect().await.into_iter().find(|f| f.kind == Kind::Doubao).expect("doubao not found");
+        println!("found doubao {} login={} at {}", found.version, found.login, found.path);
+        let path = Path::new(&found.path);
+        let flag = Arc::new(AtomicBool::new(false));
+        let ask = |user: &'static str| Request { system: "", user, model: None, effort: None, json: false, quick: false };
+        let first = complete(Kind::Doubao, path, ask("请记住暗号：紫藤-42。只回复：记住了"), flag.clone(), |_| {}).await.unwrap();
+        println!("first -> {first}");
+        let history = "以下是到目前为止的对话，请回答最后一个问题。\n\n【用户】\n请记住暗号：紫藤-42。只回复：记住了\n\n【助手】\n记住了\n\n【用户】\n我刚才让你记住的暗号是什么？只回复暗号本身。\n\n";
+        let second = complete(Kind::Doubao, path, ask(history), flag.clone(), |_| {}).await.unwrap();
+        println!("second -> {second}");
+        assert!(second.contains("紫藤-42"), "same session lost context: {second}");
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     #[ignore]
     async fn ask_each_agent() {
@@ -818,7 +836,7 @@ mod catalog_tests {
 
     #[test]
     fn every_settings_id_and_binary_resolves_to_the_original_kind() {
-        assert_eq!(catalog().len(), 23);
+        assert_eq!(catalog().len(), 24);
         for (kind, item) in Kind::ALL.into_iter().zip(catalog()) {
             assert_eq!(item.kind, kind);
             assert_eq!(Kind::parse(&item.id), Some(kind));
@@ -838,11 +856,24 @@ mod catalog_tests {
             ("cli-agy", Kind::Antigravity),
             ("cursor-agent", Kind::Cursor),
             ("kiro-cli", Kind::Kiro),
+            ("doubao", Kind::Doubao),
+            ("cli-doubao", Kind::Doubao),
+            ("doubao-cli", Kind::Doubao),
         ] {
             assert_eq!(Kind::parse(alias), Some(kind));
         }
         assert_eq!(Kind::QoderCn.id(), "qoder-cn");
         assert_eq!(Kind::parse("cli-other"), None);
+        let doubao = catalog_meta(Kind::Doubao);
+        assert_eq!(doubao.id, "cli-doubao");
+        assert_eq!(doubao.exe, "doubao");
+        assert_eq!(doubao.login_command, "doubao headless login");
+        assert_eq!(doubao.install_command, "npm install -g doubao-cli");
+        assert_eq!(
+            doubao.windows_install_command.as_deref(),
+            Some("npm install -g doubao-cli")
+        );
+        assert_eq!(doubao.docs_url, "https://github.com/Fullstop000/doubao-cli");
     }
 
     #[test]

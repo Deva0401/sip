@@ -87,6 +87,10 @@ fn request(model: &str) -> Request<'_> {
 async fn all_catalog_entries_use_the_selected_binary_and_a_private_workspace() {
     let _guard = SERIAL.lock().await;
     for kind in Kind::ALL {
+        // 豆包 CLI 走 headless 一次性问答，不经过 ACP 夹具；由 oar 的 worker 单元测试覆盖。
+        if kind == Kind::Doubao {
+            continue;
+        }
         let peer = Peer::new("normal");
         let answer = peer.ask(kind, "sample").await;
         let log = peer.log();
@@ -154,7 +158,7 @@ async fn all_catalog_entries_use_the_selected_binary_and_a_private_workspace() {
                     Kind::Kiro => &["acp", "--agent-engine", "v3", "--auth-method", "cli"],
                     Kind::Droid => &["exec", "--output-format", "acp"],
                     Kind::Devin => &["acp", "--process-model", "in-process"],
-                    Kind::Claude | Kind::Codex => unreachable!(),
+                    Kind::Claude | Kind::Codex | Kind::Doubao => unreachable!(),
                 };
                 assert_eq!(log[0]["argv"], json!(expected), "{kind:?}");
                 if kind == Kind::Antigravity {

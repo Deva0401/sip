@@ -196,7 +196,7 @@ function brandFromProviderId(providerId: string): BrandId | null {
   if (p === "anthropic" || p === "claude") return "claude";
   if (p === "deepseek") return "deepseek";
   if (p === "google-gemini" || p === "gemini" || p === "google") return "gemini";
-  if (p === "doubao" || p === "volcengine" || p === "ark") return "doubao";
+  if (p === "doubao" || p === "cli-doubao" || p === "volcengine" || p === "ark") return "doubao";
   if (p === "qwen" || p === "dashscope" || p === "aliyun") return "qwen";
   if (p === "zhipu" || p === "glm" || p === "bigmodel") return "zhipu";
   if (p === "moonshot" || p === "kimi") return "kimi";

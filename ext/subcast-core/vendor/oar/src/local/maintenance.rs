@@ -376,6 +376,7 @@ impl Agent {
             Devin => (registry(), Manual("devin update".into())),
             Omp => (npm("@oh-my-pi/pi-coding-agent"), update),
             QoderCn => (ReleaseSource::None, manual()),
+            Doubao => (npm("doubao-cli"), from_npm("doubao-cli")),
         };
         if !matches!(action, Desktop { .. }) {
             if let Some(keg) = owner.filter(|o| o.matches(self, installed)) {

@@ -35,6 +35,7 @@ impl Agent {
             Cline => "cline auth",
             Hermes => "hermes model",
             Devin => "devin auth login",
+            Doubao => "doubao headless login",
             _ => self.exe(),
         };
         let slash = match self {
@@ -70,6 +71,7 @@ impl Agent {
             Devin => "curl -fsSL https://cli.devin.ai/install.sh | bash",
             Omp => "npm install -g @oh-my-pi/pi-coding-agent",
             QoderCn => "curl -fsSL https://qoder.com.cn/install | bash",
+            Doubao => "npm install -g doubao-cli",
         };
         let windows = match self {
             Claude => Some("irm https://claude.ai/install.ps1 | iex"),
@@ -85,6 +87,7 @@ impl Agent {
             ),
             Devin => Some("irm https://cli.devin.ai/install.ps1 | iex"),
             QoderCn => Some("irm https://qoder.com.cn/install.ps1 | iex"),
+            Doubao => Some(install),
             _ => None,
         };
         let docs = match self {
@@ -111,6 +114,7 @@ impl Agent {
             Devin => "https://devin.ai/cli",
             Omp => "https://omp.sh",
             QoderCn => "https://docs.qoder.com/cli/overview",
+            Doubao => "https://github.com/Fullstop000/doubao-cli",
         };
         Setup {
             login,

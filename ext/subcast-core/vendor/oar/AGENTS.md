@@ -2,7 +2,7 @@
 > L2 | Parent: ../../AGENTS.md
 
 来源为 [OAR b031cf7](https://github.com/botiverse/oar-rs/tree/b031cf7fa07dbc8342b21dfe6f4a868e39ec7970) 的本机客户端。
-保留上游源码和许可。保留清单和进程兼容修改。问答客户端增加本轮图片输入。
+保留上游源码和许可。保留清单和进程兼容修改。问答客户端增加本轮图片输入，并增加豆包 CLI headless 文本传输。
 上游修复后，先验证窗口与进程退出，再恢复固定 Git 依赖。
 
 - Cargo.toml 仅启用 local 与 text。额外启用 process-wrap 的 creation-flags。
@@ -17,7 +17,7 @@
 - src/local/image.rs 启动独立的 Codex 生图会话。
 - src/local/maintenance.rs 判断更新来源与升级命令。
 - src/local/models.rs 查询可用模型。
-- src/local/pool.rs 和 src/local/worker.rs 分配与回收进程。worker 将本轮图片交给指定客户端。
+- src/local/pool.rs 和 src/local/worker.rs 分配与回收进程。worker 将本轮图片交给指定客户端，豆包 CLI 通过 `headless sessions create --wait --json` 一次性问答并附上长文本/图片附件。
 - src/local/profiles.rs 和 src/local/setup.rs 定义启动参数与配置说明。
 - src/process.rs 把隐藏窗口选项传给作业对象。
 - src/process/windows_job.rs 用 CreationFlags 保留隐藏窗口标志。JobObject 同步添加挂起标志。

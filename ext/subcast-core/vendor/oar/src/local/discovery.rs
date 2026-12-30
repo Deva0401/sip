@@ -332,6 +332,28 @@ async fn login(target: &Target) -> Login {
         Agent::Gemini => hint(defined("GEMINI_API_KEY") || exists(".gemini/oauth_creds.json")),
         Agent::Grok => hint(defined("XAI_API_KEY") || exists(".grok")),
         Agent::Kimi => hint(exists(".kimi/credentials")),
+        Agent::Doubao => {
+            let Ok(status) = query(
+                &target.executable,
+                env,
+                &["headless", "status", "--json"],
+                Duration::from_secs(15),
+            )
+            .await
+            else {
+                return Login::Unknown;
+            };
+            status
+                .find('{')
+                .and_then(|i| {
+                    serde_json::Deserializer::from_str(&status[i..])
+                        .into_iter::<Value>()
+                        .next()?
+                        .ok()
+                })
+                .and_then(|v| v["loggedIn"].as_bool())
+                .map_or(Login::Unknown, checked)
+        }
         _ => Login::Unknown,
     }
 }
@@ -379,7 +401,9 @@ impl Pool {
         self.run(async {
             target.validate()?;
             match target.agent {
-                Agent::Claude | Agent::Codex | Agent::Antigravity => Ok(login(target).await),
+                Agent::Claude | Agent::Codex | Agent::Antigravity | Agent::Doubao => {
+                    Ok(login(target).await)
+                }
                 _ => match self.catalog(target).await {
                     Ok(_) => Ok(Login::Ready),
                     Err(e)

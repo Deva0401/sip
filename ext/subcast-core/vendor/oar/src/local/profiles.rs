@@ -43,6 +43,7 @@ profiles! {
     Devin "devin" "Devin CLI",
     Omp "omp" "Oh My Pi",
     QoderCn "qoder-cn" "Qoder CLI",
+    Doubao "doubao" "豆包 CLI",
 }
 
 impl Agent {
@@ -71,6 +72,7 @@ impl Agent {
             "aug" => Some(Self::Auggie),
             "mimo-code" => Some(Self::Mimo),
             "qoder" => Some(Self::QoderCn),
+            "doubao-cli" => Some(Self::Doubao),
             "qwen-code" => Some(Self::Qwen),
             name => Self::ALL
                 .iter()
@@ -102,7 +104,7 @@ impl Agent {
             | Self::Goose
             | Self::Hermes
             | Self::Omp => &["acp"],
-            Self::Claude | Self::Codex => unreachable!("native text transport"),
+            Self::Claude | Self::Codex | Self::Doubao => unreachable!("native text transport"),
         }
     }
 
